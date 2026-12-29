@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Two-line descriptor imports no longer fail with `TooManyKeys(3)` when a
+  blank line between them holds only whitespace, such as `\r` in a file saved
+  with CRLF line endings
+
 ## [0.6.0] [2026-06-18]
 
 ### Added
