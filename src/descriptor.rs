@@ -1,7 +1,7 @@
 mod builder;
 mod script_type;
 
-use std::{borrow::Cow, str::FromStr as _};
+use std::{borrow::Cow, str::FromStr};
 
 use bitcoin::{
     bip32::{DerivationPath, Fingerprint},
@@ -329,15 +329,15 @@ impl TryFrom<ElectrumJson> for Descriptors {
     }
 }
 
-impl TryFrom<&str> for Descriptors {
-    type Error = Error;
+impl FromStr for Descriptors {
+    type Err = Error;
 
-    fn try_from(desc: &str) -> Result<Self, Self::Error> {
+    fn from_str(desc: &str) -> Result<Self, Self::Err> {
         let lines = desc
             .trim()
             .split('\n')
-            .filter(|line| !line.is_empty())
             .map(|line| line.trim())
+            .filter(|line| !line.is_empty())
             .collect::<Vec<&str>>();
 
         if let Some(line) = lines.first() {
@@ -366,6 +366,14 @@ impl TryFrom<&str> for Descriptors {
             0 => Err(Error::MissingDescriptor),
             n => Err(Error::TooManyKeys(n)),
         }
+    }
+}
+
+impl TryFrom<&str> for Descriptors {
+    type Error = Error;
+
+    fn try_from(desc: &str) -> Result<Self, Self::Error> {
+        Self::from_str(desc)
     }
 }
 
@@ -440,8 +448,6 @@ fn parse_derivation_path(path: &str) -> Result<DerivationPath, Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::str::FromStr as _;
-
     use super::*;
     use bitcoin::bip32::Xpub;
     use pretty_assertions::assert_eq;
@@ -601,6 +607,26 @@ mod tests {
 
         assert_eq!(desc.external.to_string(), known_desc().external.to_string());
         assert_eq!(desc.internal.to_string(), known_desc().internal.to_string());
+    }
+
+    #[test]
+    fn test_parse_two_line_descriptor_with_whitespace_only_lines() {
+        let external = "wpkh([817e7be0/84h/0h/0h]xpub6CiKnWv7PPyyeb4kCwK4fidKqVjPfD9TP6MiXnzBVGZYNanNdY3mMvywcrdDc6wK82jyBSd95vsk26QujnJWPrSaPfYeyW7NyX37HHGtfQM/0/*)";
+        let internal = "wpkh([817e7be0/84h/0h/0h]xpub6CiKnWv7PPyyeb4kCwK4fidKqVjPfD9TP6MiXnzBVGZYNanNdY3mMvywcrdDc6wK82jyBSd95vsk26QujnJWPrSaPfYeyW7NyX37HHGtfQM/1/*)";
+
+        let inputs = [
+            // blank line in a file saved with CRLF line endings
+            format!("{external}\r\n\r\n{internal}\r\n"),
+            // blank line that only holds indentation
+            format!("{external}\n    \n{internal}\n"),
+        ];
+
+        for input in inputs {
+            let desc = Descriptors::try_from(input.as_str()).unwrap();
+
+            assert_eq!(desc.external.to_string(), known_desc().external.to_string());
+            assert_eq!(desc.internal.to_string(), known_desc().internal.to_string());
+        }
     }
 
     #[test]

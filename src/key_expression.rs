@@ -323,7 +323,7 @@ mod tests {
     fn test_extended_public_key() {
         let input = "xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL";
         let result = KeyExpression::try_from_str(input).unwrap();
-        assert!(matches!(result, KeyExpression { xpub: _, .. }));
+        assert!(matches!(result, KeyExpression { .. }));
     }
 
     #[test]
