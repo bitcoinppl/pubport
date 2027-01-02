@@ -1,7 +1,7 @@
 mod builder;
 mod script_type;
 
-use std::{borrow::Cow, str::FromStr as _};
+use std::{borrow::Cow, str::FromStr};
 
 use bitcoin::{
     bip32::{DerivationPath, Fingerprint},
@@ -329,10 +329,10 @@ impl TryFrom<ElectrumJson> for Descriptors {
     }
 }
 
-impl TryFrom<&str> for Descriptors {
-    type Error = Error;
+impl FromStr for Descriptors {
+    type Err = Error;
 
-    fn try_from(desc: &str) -> Result<Self, Self::Error> {
+    fn from_str(desc: &str) -> Result<Self, Self::Err> {
         let lines = desc
             .trim()
             .split('\n')
@@ -366,6 +366,14 @@ impl TryFrom<&str> for Descriptors {
             0 => Err(Error::MissingDescriptor),
             n => Err(Error::TooManyKeys(n)),
         }
+    }
+}
+
+impl TryFrom<&str> for Descriptors {
+    type Error = Error;
+
+    fn try_from(desc: &str) -> Result<Self, Self::Error> {
+        Self::from_str(desc)
     }
 }
 
@@ -440,8 +448,6 @@ fn parse_derivation_path(path: &str) -> Result<DerivationPath, Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::str::FromStr as _;
-
     use super::*;
     use bitcoin::bip32::Xpub;
     use pretty_assertions::assert_eq;

@@ -1,4 +1,4 @@
-use std::{borrow::Cow, str::FromStr as _};
+use std::{borrow::Cow, str::FromStr};
 
 use bitcoin::{
     base58,
@@ -160,10 +160,10 @@ impl Xpub {
     }
 }
 
-impl TryFrom<&str> for Xpub {
-    type Error = Error;
+impl FromStr for Xpub {
+    type Err = Error;
 
-    fn try_from(xpub: &str) -> Result<Self, Self::Error> {
+    fn from_str(xpub: &str) -> Result<Self, Self::Err> {
         if xpub.len() < 4 {
             return Err(Error::TooShort(xpub.len()));
         }
@@ -175,6 +175,14 @@ impl TryFrom<&str> for Xpub {
             xpub: Bip32Xpub::from_str(&standard_xpub)?,
             original_format,
         })
+    }
+}
+
+impl TryFrom<&str> for Xpub {
+    type Error = Error;
+
+    fn try_from(xpub: &str) -> Result<Self, Self::Error> {
+        Self::from_str(xpub)
     }
 }
 
